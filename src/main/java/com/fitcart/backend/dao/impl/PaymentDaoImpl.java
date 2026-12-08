@@ -26,11 +26,7 @@ public class PaymentDaoImpl implements PaymentDao {
         payment.setPaymentMethod(rs.getString("payment_method"));
         payment.setPaymentStatus(rs.getString("payment_status"));
         payment.setTransactionId(rs.getString("transaction_id"));
-
-        // Amount comes from the linked order table.
         payment.setAmount(rs.getBigDecimal("amount"));
-
-        // The current payments table has no payment_date column.
         payment.setPaymentDate(null);
 
         return payment;
@@ -43,7 +39,6 @@ public class PaymentDaoImpl implements PaymentDao {
     @Override
     public Payment save(Payment payment) {
 
-        // Match the columns that actually exist in the payments table.
         String sql =
                 "INSERT INTO payments " +
                 "(order_id, payment_method, payment_status, transaction_id) " +
@@ -75,7 +70,6 @@ public class PaymentDaoImpl implements PaymentDao {
     @Override
     public Optional<Payment> findByOrderId(Long orderId) {
 
-        // Obtain the amount from orders rather than payments.
         String sql =
                 "SELECT p.payment_id, p.order_id, p.payment_method, " +
                 "p.payment_status, p.transaction_id, " +
@@ -87,5 +81,14 @@ public class PaymentDaoImpl implements PaymentDao {
         return jdbcTemplate.query(
                 sql, paymentRowMapper, orderId
         ).stream().findFirst();
+    }
+
+    @Override
+    public int updateStatus(Long orderId, String status) {
+
+        String sql =
+                "UPDATE payments SET payment_status = ? WHERE order_id = ?";
+
+        return jdbcTemplate.update(sql, status, orderId);
     }
 }

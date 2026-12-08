@@ -168,7 +168,19 @@ function showToast(message) {
     toast.style.display = "none";
   }, 3000);
 }
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, function (char) {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    };
 
+    return entities[char];
+  });
+}
 // ==================== ROLE-BASED DASHBOARDS ====================
 
 function renderDashboardForRole() {
@@ -348,7 +360,7 @@ function ensureFitcartBuyerStyles() {
     }
     .fitcart-hero-note {
       font-size: .67rem;
-      font-weight: 800;
+            font-weight: 800;
       letter-spacing: 1px;
       color: var(--text-muted, #a1aba0);
     }
@@ -698,7 +710,7 @@ function ensureFitcartBuyerStyles() {
       padding: 11px 14px;
     }
     .fitcart-product-actions .fitcart-add-button:disabled {
-      opacity: .45;
+          opacity: .45;
       cursor: not-allowed;
     }
     .fitcart-wishlist-button {
@@ -1048,7 +1060,7 @@ function renderProductCards(list) {
             ${getFitcartProductIcon(product)}
           </span>
           <span class="fitcart-art-caption">
-            TRAINING ESSENTIAL
+                      TRAINING ESSENTIAL
           </span>
         </div>
         <div class="fitcart-product-content">
@@ -1397,7 +1409,6 @@ async function removeWishlistItem(wishlistId) {
 }
 
 // ==================== CHECKOUT ====================
-
 function openCheckoutModal() {
   if (currentRole !== "BUYER") return;
   if (cart.length === 0) {
@@ -1450,20 +1461,27 @@ async function confirmOrderCheckout() {
 
 // ==================== BUYER ORDERS ====================
 
+
 async function renderBuyerOrders() {
   if (currentRole !== "BUYER") return;
+
   const main = document.getElementById("mainContent");
+
   main.innerHTML = `
     <h2 style="margin-bottom:1.5rem">My Order History</h2>
     <p>Loading orders...</p>`;
+
   try {
     const response = await apiFetch(
       `/orders/user/${currentUserId}`
     );
+
     if (!response.ok) {
       throw new Error("Unable to load orders.");
     }
+
     const orders = await response.json();
+
     if (orders.length === 0) {
       main.innerHTML = `
         <h2 style="margin-bottom:1.5rem">My Order History</h2>
@@ -1472,71 +1490,103 @@ async function renderBuyerOrders() {
         </p>`;
       return;
     }
+
     main.innerHTML = `
       <h2 style="margin-bottom:1.5rem">My Order History</h2>
-      ${orders.map((order) => `
-        <div style="
-          background:var(--bg-card);
-          border:1px solid var(--border);
-          border-radius:var(--radius);
-          padding:1.5rem;
-          margin-bottom:1.5rem">
+
+      ${orders.map((order) => {
+        const status = String(order.status || "").toUpperCase();
+
+        const canCancel = [
+          "PENDING",
+          "CONFIRMED"
+        ].includes(status);
+
+        return `
           <div style="
-            display:flex;
-            justify-content:space-between;
-            flex-wrap:wrap;
-            gap:.5rem;
-            border-bottom:1px solid var(--border);
-            padding-bottom:.75rem;
-            margin-bottom:1rem">
-            <div>
-              <strong>Order #${order.orderId}</strong>
-              — ${escapeHtml(order.orderDate || "")}
-            </div>
-            <div>
-              <span class="badge">
-                ${escapeHtml(order.status)}
-              </span>
-              <strong style="margin-left:1rem">
-                Total: ₹${Number(order.totalAmount).toFixed(2)}
-              </strong>
-            </div>
-          </div>
-          <div>
-            ${(order.items || []).map((item) => `
-              <div style="
-                display:flex;
-                justify-content:space-between;
-                gap:1rem;
-                font-size:.9rem;
-                padding:.3rem 0">
-                <span>
-                  ${escapeHtml(item.productName)}
-                  &times; ${item.quantity}
-                </span>
-                <span>
-                  ₹${Number(
-                    Number(item.price) * Number(item.quantity)
-                  ).toFixed(2)}
-                </span>
+            background:var(--bg-card);
+            border:1px solid var(--border);
+            border-radius:var(--radius);
+            padding:1.5rem;
+            margin-bottom:1.5rem">
+
+            <div style="
+              display:flex;
+              justify-content:space-between;
+              flex-wrap:wrap;
+              gap:.5rem;
+              border-bottom:1px solid var(--border);
+              padding-bottom:.75rem;
+              margin-bottom:1rem">
+
+              <div>
+                <strong>Order #${order.orderId}</strong>
+                — ${escapeHtml(order.orderDate || "")}
               </div>
-            `).join("")}
+
+              <div>
+                <span class="badge">
+                  ${escapeHtml(order.status)}
+                </span>
+
+                <strong style="margin-left:1rem">
+                  Total: ₹${Number(order.totalAmount).toFixed(2)}
+                </strong>
+              </div>
+            </div>
+
+            <div>
+              ${(order.items || []).map((item) => `
+                <div style="
+                  display:flex;
+                  justify-content:space-between;
+                  gap:1rem;
+                  font-size:.9rem;
+                  padding:.3rem 0">
+
+                  <span>
+                    ${escapeHtml(item.productName)}
+                    &times; ${item.quantity}
+                  </span>
+
+                  <span>
+                    ₹${Number(
+                      Number(item.price) * Number(item.quantity)
+                    ).toFixed(2)}
+                  </span>
+                </div>
+              `).join("")}
+            </div>
+
+            <div style="
+              margin-top:1rem;
+              font-size:.8rem;
+              color:var(--text-muted)">
+
+              Payment:
+              ${order.payment
+                ? `${escapeHtml(order.payment.paymentMethod)}
+                   (${escapeHtml(order.payment.paymentStatus)}
+                   - ${escapeHtml(order.payment.transactionId)})`
+                : "Simulated"}
+            </div>
+
+            ${canCancel ? `
+              <button
+                class="btn btn-danger"
+                style="margin-top:1rem"
+                onclick="cancelBuyerOrder(${order.orderId})">
+                Cancel Order
+              </button>
+            ` : ""}
           </div>
-          <div style="
-            margin-top:1rem;
-            font-size:.8rem;
-            color:var(--text-muted)">
-            Payment:
-            ${order.payment
-              ? `${escapeHtml(order.payment.paymentMethod)}
-                 (${escapeHtml(order.payment.paymentStatus)}
-                 - ${escapeHtml(order.payment.transactionId)})`
-              : "Simulated"}
-          </div>
-        </div>
-      `).join("")}`;
+        `;
+      }).join("")}
+    `;
+
   } catch (error) {
     console.error("Failed to load order history:", error);
+
     main.innerHTML = `
       <p style="color:var(--danger)">
         Failed to load order history.
@@ -1544,246 +1594,290 @@ async function renderBuyerOrders() {
   }
 }
 
+async function cancelBuyerOrder(orderId) {
+  if (currentRole !== "BUYER") return;
+
+  if (!confirm(`Are you sure you want to cancel order #${orderId}?`)) {
+    return;
+  }
+
+  try {
+    const response = await apiFetch(
+      `/orders/${orderId}/cancel`,
+      {
+        method: "PUT"
+      }
+    );
+
+    if (!response.ok) {
+      const error = await readError(response);
+      showToast(error.message || "Unable to cancel order.");
+      return;
+    }
+
+    showToast("Order cancelled successfully!");
+    await renderBuyerOrders();
+
+  } catch (error) {
+    console.error("Order cancellation failed:", error);
+    showToast("Error cancelling order.");
+  }
+}
+
+
+// ==================== SELLER PRODUCTS ====================
+
 // ==================== SELLER PRODUCTS ====================
 
 async function renderSellerProducts() {
-  if (currentRole !== "SELLER") return;
   const main = document.getElementById("mainContent");
-  main.innerHTML = `
-    <h2 style="margin-bottom:1.5rem">
-      My Products & Stock Management
-    </h2>
-    <p>Loading products...</p>`;
+  if (!main) return;
+
+  main.innerHTML = `<p>Loading your products...</p>`;
+
   try {
     const response = await apiFetch(
       `/products/seller/${currentSellerId}`
     );
+
     if (!response.ok) {
-      throw new Error("Unable to load seller products.");
+      throw new Error("Could not load seller products.");
     }
+
     const sellerProducts = await response.json();
+
     main.innerHTML = `
-      <div style="
-        display:flex;
-        justify-content:space-between;
-        align-items:center;
-        gap:1rem;
-        margin-bottom:1.5rem;
-        flex-wrap:wrap">
-        <h2>My Listed Products</h2>
-        <button class="btn btn-primary"
-                onclick="setTab(
-                  document.querySelectorAll('.tab-btn')[1],
-                  renderSellerAddProduct
-                )">
-          + Add New Product
-        </button>
-      </div>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Product Name</th>
-            <th>Category</th>
-            <th>Price</th>
-            <th>Current Stock</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${sellerProducts.length === 0
-            ? `
+      <div class="dashboard-section">
+        <h2>My Products & Inventory</h2>
+        <p>Manage your listed products and stock.</p>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
               <tr>
-                <td colspan="5"
-                    style="text-align:center;color:var(--text-muted)">
-                  No products listed yet.
-                </td>
-              </tr>`
-            : sellerProducts.map((product) => `
-              <tr>
-                <td>
-                  <strong>${escapeHtml(product.productName)}</strong>
-                </td>
-                <td>
-                  ${escapeHtml(product.categoryName || "General")}
-                </td>
-                <td>₹${Number(product.price).toFixed(2)}</td>
-                <td>
-                  <input
-                    type="number"
-                    id="stock_${product.productId}"
-                    value="${product.stockQuantity}"
-                    min="0"
-                    style="
-                      width:80px;
-                      padding:.45rem;
-                      background:#0f172a;
-                      color:#fff;
-                      border:1px solid var(--border);
-                      border-radius:6px">
-                </td>
-                <td>
-                  <button class="btn btn-primary btn-sm"
-                          onclick="updateProductStock(${product.productId})">
-                    Save Stock
-                  </button>
-                </td>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Actions</th>
               </tr>
-            `).join("")}
-        </tbody>
-      </table>`;
+            </thead>
+            <tbody>
+              ${
+                sellerProducts.length
+                  ? sellerProducts.map(product => `
+                    <tr>
+                      <td>${escapeHtml(product.productName)}</td>
+                      <td>${escapeHtml(product.categoryName || "N/A")}</td>
+                      <td>₹${Number(product.price).toFixed(2)}</td>
+                      <td>${Number(product.stockQuantity ?? 0)}</td>
+                      <td>
+                        <button class="btn btn-small"
+                          onclick="renderSellerEditProduct(${Number(product.productId)})">
+                          Edit
+                        </button>
+                        <button class="btn btn-small btn-danger"
+                          onclick="deleteSellerProduct(${Number(product.productId)})">
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  `).join("")
+                  : `<tr><td colspan="5">You have not added any products yet.</td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
   } catch (error) {
-    console.error("Could not load seller products:", error);
-    main.innerHTML = `
-      <p style="color:var(--danger)">
-        Failed to load seller products. Check seller permissions.
-      </p>`;
+    console.error("Seller products error:", error);
+    main.innerHTML = `<p>Unable to load your products. Please try again.</p>`;
   }
 }
 
-function renderSellerAddProduct() {
-  if (currentRole !== "SELLER") return;
+async function renderSellerAddProduct() {
+  await loadCategories();
+
   const main = document.getElementById("mainContent");
-  const categoryOptions = categories.map((category) => `
-    <option value="${category.categoryId}">
-      ${escapeHtml(category.categoryName)}
-    </option>
-  `).join("");
+  if (!main) return;
+
   main.innerHTML = `
-    <h2 style="margin-bottom:1.5rem">
-      Add New Fitness Product
-    </h2>
-    <div class="form-card">
-      <form onsubmit="handleCreateProduct(event)">
-        <div class="form-group">
-          <label for="newProdName">Product Name</label>
-          <input
-            type="text"
-            id="newProdName"
-            class="form-control"
-            required
-            placeholder="e.g. Whey Protein Isolate 1kg">
-        </div>
-        <div class="form-group">
-          <label for="newProdCategory">Category</label>
-          <select
-            id="newProdCategory"
-            class="form-control"
-            required>
-            ${categoryOptions}
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="newProdDesc">Description</label>
-          <textarea
-            id="newProdDesc"
-            class="form-control"
-            rows="3"
-            placeholder="Fitness product specifications, nutrition, etc.">
-          </textarea>
-        </div>
-        <div class="form-group">
-          <label for="newProdPrice">Price (₹)</label>
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            id="newProdPrice"
-            class="form-control"
-            required
-            placeholder="499.00">
-        </div>
-        <div class="form-group">
-          <label for="newProdStock">Initial Stock Quantity</label>
-          <input
-            type="number"
-            id="newProdStock"
-            class="form-control"
-            required
-            min="0"
-            value="25">
-        </div>
+    <div class="dashboard-section">
+      <h2>Add New Product</h2>
+
+      <form id="sellerProductForm">
+        <label>Product Name</label>
+        <input type="text" id="sellerProductName" required>
+
+        <label>Description</label>
+        <textarea id="sellerProductDescription"></textarea>
+
+        <label>Price (₹)</label>
+        <input type="number" id="sellerProductPrice"
+          min="0.01" step="0.01" required>
+
+        <label>Category</label>
+        <select id="sellerProductCategory" required>
+          <option value="">Select Category</option>
+          ${categories.map(category => `
+            <option value="${Number(category.categoryId)}">
+              ${escapeHtml(category.categoryName)}
+            </option>
+          `).join("")}
+        </select>
+
+        <label>Initial Stock</label>
+        <input type="number" id="sellerProductStock"
+          min="0" value="0" required>
+
         <button type="submit" class="btn btn-primary">
-          Publish Product
+          Add Product
         </button>
       </form>
-    </div>`;
+    </div>
+  `;
+
+  document.getElementById("sellerProductForm")
+    .addEventListener("submit", createSellerProduct);
 }
 
-async function handleCreateProduct(event) {
+async function createSellerProduct(event) {
   event.preventDefault();
-  if (currentRole !== "SELLER") return;
-  const name =
-    document.getElementById("newProdName").value.trim();
-  const categoryId =
-    document.getElementById("newProdCategory").value;
-  const description =
-    document.getElementById("newProdDesc").value;
-  const price =
-    document.getElementById("newProdPrice").value;
-  const stock =
-    document.getElementById("newProdStock").value;
+
+  const product = {
+    productName: document.getElementById("sellerProductName").value.trim(),
+    description: document.getElementById("sellerProductDescription").value.trim(),
+    price: Number(document.getElementById("sellerProductPrice").value),
+    categoryId: Number(document.getElementById("sellerProductCategory").value),
+    sellerId: Number(currentSellerId),
+    initialStock: Number(document.getElementById("sellerProductStock").value)
+  };
+
   try {
     const response = await apiFetch("/products", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        productName: name,
-        description,
-        price: Number(price),
-        categoryId: Number(categoryId),
-        sellerId: currentSellerId,
-        initialStock: Number(stock)
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(product)
     });
-    if (response.ok) {
-      showToast("Product added successfully!");
-      await renderSellerProducts();
-    } else {
-      const error = await readError(response);
-      showToast(
-        error.message || "Failed to create product"
-      );
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(message || "Could not add product.");
     }
+
+    alert("Product added successfully!");
+    await renderSellerProducts();
   } catch (error) {
-    console.error("Error creating product:", error);
-    showToast("Error creating product");
+    console.error("Add product error:", error);
+    alert(error.message);
   }
 }
 
-async function updateProductStock(productId) {
-  if (currentRole !== "SELLER") return;
-  const stockInput =
-    document.getElementById(`stock_${productId}`);
-  const newStock = Number(stockInput?.value);
-  if (!Number.isInteger(newStock) || newStock < 0) {
-    showToast("Enter a valid stock quantity.");
+async function renderSellerEditProduct(productId) {
+  const response = await apiFetch(`/products/${productId}`);
+
+  if (!response.ok) {
+    alert("Could not load product details.");
     return;
   }
-  try {
-    const response = await apiFetch(
-      `/inventory/product/${productId}`,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          stockQuantity: newStock
-        })
+
+  const product = await response.json();
+  await loadCategories();
+
+  const main = document.getElementById("mainContent");
+
+  main.innerHTML = `
+    <div class="dashboard-section">
+      <h2>Edit Product</h2>
+
+      <form id="sellerEditProductForm">
+        <label>Product Name</label>
+        <input id="editProductName" type="text"
+          value="${escapeHtml(product.productName)}" required>
+
+        <label>Description</label>
+        <textarea id="editProductDescription">${escapeHtml(product.description || "")}</textarea>
+
+        <label>Price (₹)</label>
+        <input id="editProductPrice" type="number"
+          min="0.01" step="0.01"
+          value="${Number(product.price)}" required>
+
+        <label>Category</label>
+        <select id="editProductCategory" required>
+          ${categories.map(category => `
+            <option value="${Number(category.categoryId)}"
+              ${Number(category.categoryId) === Number(product.categoryId) ? "selected" : ""}>
+              ${escapeHtml(category.categoryName)}
+            </option>
+          `).join("")}
+        </select>
+
+        <button type="submit" class="btn btn-primary">
+          Save Changes
+        </button>
+
+        <button type="button" class="btn"
+          onclick="renderSellerProducts()">
+          Cancel
+        </button>
+      </form>
+    </div>
+  `;
+
+  document.getElementById("sellerEditProductForm")
+    .addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const updatedProduct = {
+        productName: document.getElementById("editProductName").value.trim(),
+        description: document.getElementById("editProductDescription").value.trim(),
+        price: Number(document.getElementById("editProductPrice").value),
+        categoryId: Number(document.getElementById("editProductCategory").value),
+        sellerId: Number(currentSellerId),
+        initialStock: Number(product.stockQuantity ?? 0)
+      };
+
+      try {
+        const updateResponse = await apiFetch(`/products/${productId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updatedProduct)
+        });
+
+        if (!updateResponse.ok) {
+          throw new Error(await updateResponse.text());
+        }
+
+        alert("Product updated successfully!");
+        await renderSellerProducts();
+      } catch (error) {
+        console.error("Update product error:", error);
+        alert(error.message);
       }
-    );
-    if (response.ok) {
-      showToast("Stock updated!");
-    } else {
-      showToast(
-        "Failed to update stock. Check seller permissions."
-      );
+    });
+}
+
+async function deleteSellerProduct(productId) {
+  if (!confirm("Are you sure you want to delete this product?")) {
+    return;
+  }
+
+  try {
+    const response = await apiFetch(`/products/${productId}`, {
+      method: "DELETE"
+    });
+
+    if (!response.ok) {
+      throw new Error(await response.text());
     }
+
+    alert("Product deleted successfully!");
+    await renderSellerProducts();
   } catch (error) {
-    console.error("Stock update failed:", error);
-    showToast("Error updating stock");
+    console.error("Delete product error:", error);
+    alert(error.message);
   }
 }
 
@@ -1791,92 +1885,145 @@ async function updateProductStock(productId) {
 
 async function renderSellerOrders() {
   if (currentRole !== "SELLER") return;
+
   const main = document.getElementById("mainContent");
+
   main.innerHTML = `
     <h2 style="margin-bottom:1.5rem">
       Customer Orders for Your Products
     </h2>
     <p>Loading...</p>`;
+
   try {
     const response = await apiFetch(
       `/orders/seller/${currentSellerId}`
     );
+
     if (!response.ok) {
       throw new Error("Unable to load seller orders.");
     }
+
     const orders = await response.json();
+
+    const sellerOrders = orders.map((order) => {
+      const myItems = (order.items || []).filter(
+        (item) => Number(item.sellerId) === Number(currentSellerId)
+      );
+
+      return {
+        ...order,
+        items: myItems
+      };
+    }).filter((order) => order.items.length > 0);
+
     main.innerHTML = `
       <h2 style="margin-bottom:1.5rem">
         Customer Orders for Your Products
       </h2>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Order #</th>
-            <th>Customer</th>
-            <th>Date</th>
-            <th>Status</th>
-            <th>Change Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${orders.length === 0
-            ? `
-              <tr>
-                <td colspan="5"
-                    style="text-align:center;color:var(--text-muted)">
-                  No orders for your products yet.
-                </td>
-              </tr>`
-            : orders.map((order) => `
-              <tr>
-                <td>#${order.orderId}</td>
-                <td>
-                  ${escapeHtml(order.customerName || "Customer")}
-                </td>
-                <td>${escapeHtml(order.orderDate || "")}</td>
-                <td>
-                  <span class="badge">
-                    ${escapeHtml(order.status)}
-                  </span>
-                </td>
-                <td>
-                  <select
-                    aria-label="Change order status"
-                    onchange="updateOrderStatus(
-                      ${order.orderId},
-                      this.value
-                    )"
-                    style="
-                      background:#0f172a;
-                      color:#fff;
-                      padding:.4rem;
-                      border:1px solid var(--border);
-                      border-radius:6px">
-                    <option value="CONFIRMED"
-                      ${order.status === "CONFIRMED" ? "selected" : ""}>
-                      CONFIRMED
-                    </option>
-                    <option value="SHIPPED"
-                      ${order.status === "SHIPPED" ? "selected" : ""}>
-                      SHIPPED
-                    </option>
-                    <option value="DELIVERED"
-                      ${order.status === "DELIVERED" ? "selected" : ""}>
-                      DELIVERED
-                    </option>
-                    <option value="CANCELLED"
-                      ${order.status === "CANCELLED" ? "selected" : ""}>
-                      CANCELLED
-                    </option>
-                  </select>
-                </td>
-              </tr>
-            `).join("")}
-        </tbody>
-      </table>`;
+
+      ${sellerOrders.length === 0
+        ? `
+          <p style="color:var(--text-muted)">
+            No orders for your products yet.
+          </p>`
+        : sellerOrders.map((order) => `
+          <div class="form-card"
+               style="margin-bottom:1.5rem">
+
+            <h3>Order #${order.orderId}</h3>
+
+            <p style="margin:.5rem 0;color:var(--text-muted)">
+              Customer: ${escapeHtml(order.customerName || "Customer")}
+            </p>
+
+            <p style="margin-bottom:1rem;color:var(--text-muted)">
+              Date: ${escapeHtml(order.orderDate || "")}
+            </p>
+
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Quantity</th>
+                  <th>Item Status</th>
+                  <th>Update Status</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${order.items.map((item) => {
+                  const status = String(
+                    item.status || "PENDING"
+                  ).toUpperCase();
+
+                  const itemId = Number(item.orderItemId);
+
+                  return `
+                    <tr>
+                      <td>
+                        ${escapeHtml(item.productName || "Product")}
+                      </td>
+
+                      <td>${Number(item.quantity)}</td>
+
+                      <td>
+                        <span class="badge">
+                          ${escapeHtml(status)}
+                        </span>
+                      </td>
+
+                      <td>
+                        <select
+                          aria-label="Update product order status"
+                          onchange="updateOrderItemStatus(
+                            ${itemId},
+                            this.value
+                          )"
+                          ${["DELIVERED", "CANCELLED"].includes(status)
+                            ? "disabled"
+                            : ""}
+                          style="
+                            background:#0f172a;
+                            color:#fff;
+                            padding:.4rem;
+                            border:1px solid var(--border);
+                            border-radius:6px">
+
+                          <option value="CONFIRMED"
+                            ${status === "CONFIRMED" ? "selected" : ""}
+                            ${status !== "PENDING" ? "disabled" : ""}>
+                            CONFIRMED
+                          </option>
+
+                          <option value="SHIPPED"
+                            ${status === "SHIPPED" ? "selected" : ""}
+                            ${!["CONFIRMED", "SHIPPED"].includes(status)
+                              ? "disabled"
+                              : ""}>
+                            SHIPPED
+                          </option>
+
+                          <option value="DELIVERED"
+                            ${status === "DELIVERED" ? "selected" : ""}
+                            ${!["SHIPPED", "DELIVERED"].includes(status)
+                              ? "disabled"
+                              : ""}>
+                            DELIVERED
+                          </option>
+                        </select>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `).join("")}
+    `;
+
   } catch (error) {
     console.error("Could not load seller orders:", error);
+
     main.innerHTML = `
       <p style="color:var(--danger)">
         Failed to load orders. Check seller permissions.
@@ -1884,8 +2031,47 @@ async function renderSellerOrders() {
   }
 }
 
+
+// Update individual order item status
+async function updateOrderItemStatus(itemId, status) {
+  if (currentRole !== "SELLER") return;
+
+  try {
+    const response = await apiFetch(
+      `/orders/items/${itemId}/status`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ status })
+      }
+    );
+
+    if (response.ok) {
+      showToast(`Product status updated to ${status}`);
+      await renderSellerOrders();
+    } else {
+      const error = await readError(response);
+
+      showToast(
+        error.message || "Failed to update product status."
+      );
+
+      await renderSellerOrders();
+    }
+
+  } catch (error) {
+    console.error("Error updating product status:", error);
+    showToast("Error updating product status.");
+  }
+}
+
+
+// Admin updates complete order status
 async function updateOrderStatus(orderId, status) {
-  if (!["SELLER", "ADMIN"].includes(currentRole)) return;
+  if (currentRole !== "ADMIN") return;
+
   try {
     const response = await apiFetch(
       `/orders/${orderId}/status`,
@@ -1897,25 +2083,26 @@ async function updateOrderStatus(orderId, status) {
         body: JSON.stringify({ status })
       }
     );
+
     if (response.ok) {
       showToast(
         `Order #${orderId} status updated to ${status}`
       );
-      if (currentRole === "SELLER") {
-        await renderSellerOrders();
-      } else {
-        await renderAdminOrders();
-      }
+
+      await renderAdminOrders();
+
     } else {
       showToast(
         "Failed to update status. Check permissions."
       );
     }
+
   } catch (error) {
     console.error("Error updating order status:", error);
     showToast("Error updating status");
   }
 }
+
 
 // ==================== ADMIN CATEGORIES ====================
 
@@ -2170,37 +2357,6 @@ async function renderAdminUsers() {
       </p>`;
   }
 }
-
-// ==================== ERROR HANDLING ====================
-
-async function readError(response) {
-  try {
-    const data = await response.json();
-    return data && typeof data === "object"
-      ? data
-      : { message: "Request failed." };
-  } catch (error) {
-    return {
-      message: `Request failed (HTTP ${response.status}).`
-    };
-  }
-}
-
-// ==================== HTML ESCAPING ====================
-
-function escapeHtml(value) {
-  if (value === null || value === undefined) {
-    return "";
-  }
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[character]);
-}
-
 /* ===== FITCART FITFINDER FEATURE ===== */
 (function initFitCartFitFinder() {
   const STYLE_ID = "fitcart-fitfinder-styles";
@@ -2489,7 +2645,6 @@ function escapeHtml(value) {
     start();
   }
 })();
-
 /* ===== FITCART: BUILD YOUR FITNESS KIT ===== */
 (function initFitCartKitBuilder() {
   const STYLE_ID = "fitcart-kit-builder-styles";
@@ -2953,6 +3108,7 @@ function escapeHtml(value) {
       subtree: true
     });
   }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start, { once: true });
   } else {

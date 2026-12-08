@@ -152,6 +152,21 @@ public class ResourceAuthorizationService {
                 orderId, current.get().getUserId());
     }
 
+    public boolean canCancelOrder(Long orderId, Authentication auth) {
+        if (!isAuthenticated(auth) || orderId == null) return false;
+        if (hasRole(auth, "ADMIN")) return true;
+
+        Optional<User> current = currentUser(auth);
+        Optional<Order> order = orderDao.findById(orderId);
+
+        return current.isPresent()
+                && order.isPresent()
+                && "BUYER".equalsIgnoreCase(current.get().getRole())
+                && Objects.equals(
+                        current.get().getUserId(),
+                        order.get().getUserId());
+    }
+
     private boolean sellerOwnsOrderProduct(Long orderId, Long sellerId) {
         Optional<Order> order = orderDao.findById(orderId);
         if (order.isEmpty()) return false;

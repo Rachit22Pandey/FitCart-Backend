@@ -1,3 +1,4 @@
+
 package com.fitcart.backend.dao.impl;
 
 import com.fitcart.backend.dao.OrderDao;
@@ -49,17 +50,21 @@ public class OrderDaoImpl implements OrderDao {
 
         String orderDateVal = order.getOrderDate();
         if (orderDateVal == null || orderDateVal.isBlank()) {
-            orderDateVal = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            orderDateVal = LocalDateTime.now().format(
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
             order.setOrderDate(orderDateVal);
         }
+
         final String finalDate = orderDateVal;
 
         jdbcTemplate.update(connection -> {
-            PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            PreparedStatement ps = connection.prepareStatement(
+                    sql, Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, order.getUserId());
             ps.setString(2, finalDate);
             ps.setBigDecimal(3, order.getTotalAmount());
-            ps.setString(4, order.getStatus() != null ? order.getStatus() : "CONFIRMED");
+            ps.setString(4, order.getStatus() != null
+                    ? order.getStatus() : "CONFIRMED");
             return ps;
         }, keyHolder);
 
@@ -67,18 +72,21 @@ public class OrderDaoImpl implements OrderDao {
         if (key != null) {
             order.setOrderId(key.longValue());
         }
+
         return order;
     }
 
     @Override
     public Optional<Order> findById(Long orderId) {
         String sql = BASE_SELECT + "WHERE o.order_id = ?";
-        return jdbcTemplate.query(sql, orderRowMapper, orderId).stream().findFirst();
+        return jdbcTemplate.query(sql, orderRowMapper, orderId)
+                .stream().findFirst();
     }
 
     @Override
     public List<Order> findByUserId(Long userId) {
-        String sql = BASE_SELECT + "WHERE o.user_id = ? ORDER BY o.order_id DESC";
+        String sql = BASE_SELECT +
+                "WHERE o.user_id = ? ORDER BY o.order_id DESC";
         return jdbcTemplate.query(sql, orderRowMapper, userId);
     }
 
@@ -93,6 +101,7 @@ public class OrderDaoImpl implements OrderDao {
                 "LEFT JOIN users u ON o.user_id = u.user_id " +
                 "WHERE p.seller_id = ? " +
                 "ORDER BY o.order_id DESC";
+
         return jdbcTemplate.query(sql, orderRowMapper, sellerId);
     }
 
@@ -106,5 +115,15 @@ public class OrderDaoImpl implements OrderDao {
     public int updateStatus(Long orderId, String status) {
         String sql = "UPDATE orders SET status = ? WHERE order_id = ?";
         return jdbcTemplate.update(sql, status, orderId);
+    }
+
+    @Override
+    public int cancelEligibleOrder(Long orderId) {
+        String sql =
+                "UPDATE orders SET status = 'CANCELLED' " +
+                "WHERE order_id = ? " +
+                "AND status IN ('PENDING', 'PLACED', 'CONFIRMED')";
+
+        return jdbcTemplate.update(sql, orderId);
     }
 }

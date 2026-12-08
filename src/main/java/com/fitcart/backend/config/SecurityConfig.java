@@ -38,6 +38,14 @@ public class SecurityConfig {
                     "/csrf"
                 ).permitAll()
 
+                // Allow GET access to login and registration endpoints
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/auth/login",
+                    "/auth/register"
+                ).permitAll()
+
+                // Allow POST access to login and registration endpoints
                 .requestMatchers(
                     HttpMethod.POST,
                     "/auth/login",

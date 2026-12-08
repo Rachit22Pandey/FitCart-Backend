@@ -1,3 +1,4 @@
+
 package com.fitcart.backend.model;
 
 import java.math.BigDecimal;
@@ -9,6 +10,7 @@ public class OrderItem {
     private Long productId;
     private Integer quantity;
     private BigDecimal price;
+    private String status;
 
     // Joined Product / Seller fields
     private String productName;
@@ -18,7 +20,8 @@ public class OrderItem {
     public OrderItem() {
     }
 
-    public OrderItem(Long orderItemId, Long orderId, Long productId, Integer quantity, BigDecimal price) {
+    public OrderItem(Long orderItemId, Long orderId, Long productId,
+            Integer quantity, BigDecimal price) {
         this.orderItemId = orderItemId;
         this.orderId = orderId;
         this.productId = productId;
@@ -64,6 +67,14 @@ public class OrderItem {
 
     public void setPrice(BigDecimal price) {
         this.price = price;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public String getProductName() {

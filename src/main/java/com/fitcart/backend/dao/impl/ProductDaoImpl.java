@@ -1,3 +1,4 @@
+
 package com.fitcart.backend.dao.impl;
 
 import com.fitcart.backend.dao.ProductDao;
@@ -46,11 +47,15 @@ public class ProductDaoImpl implements ProductDao {
 
     @Override
     public Product save(Product product) {
-        String sql = "INSERT INTO products (product_name, description, price, category_id, seller_id) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO products " +
+                "(product_name, description, price, category_id, seller_id) " +
+                "VALUES (?, ?, ?, ?, ?)";
+
         KeyHolder keyHolder = new GeneratedKeyHolder();
 
         jdbcTemplate.update(connection -> {
-            PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            PreparedStatement ps = connection.prepareStatement(
+                    sql, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, product.getProductName());
             ps.setString(2, product.getDescription());
             ps.setBigDecimal(3, product.getPrice());
@@ -63,54 +68,79 @@ public class ProductDaoImpl implements ProductDao {
         if (key != null) {
             product.setProductId(key.longValue());
         }
+
         return product;
     }
 
     @Override
     public List<Product> findAll() {
-        String sql = BASE_SELECT + "ORDER BY p.product_id DESC";
+        String sql = BASE_SELECT +
+                "WHERE p.is_active = 1 ORDER BY p.product_id DESC";
         return jdbcTemplate.query(sql, productRowMapper);
     }
 
     @Override
     public Optional<Product> findById(Long productId) {
-        String sql = BASE_SELECT + "WHERE p.product_id = ?";
-        return jdbcTemplate.query(sql, productRowMapper, productId).stream().findFirst();
+        String sql = BASE_SELECT +
+                "WHERE p.product_id = ? AND p.is_active = 1";
+
+        return jdbcTemplate.query(sql, productRowMapper, productId)
+                .stream().findFirst();
     }
 
     @Override
     public List<Product> findByCategoryId(Long categoryId) {
-        String sql = BASE_SELECT + "WHERE p.category_id = ? ORDER BY p.product_id DESC";
+        String sql = BASE_SELECT +
+                "WHERE p.category_id = ? AND p.is_active = 1 " +
+                "ORDER BY p.product_id DESC";
+
         return jdbcTemplate.query(sql, productRowMapper, categoryId);
     }
 
     @Override
     public List<Product> findBySellerId(Long sellerId) {
-        String sql = BASE_SELECT + "WHERE p.seller_id = ? ORDER BY p.product_id DESC";
+        String sql = BASE_SELECT +
+                "WHERE p.seller_id = ? AND p.is_active = 1 " +
+                "ORDER BY p.product_id DESC";
+
         return jdbcTemplate.query(sql, productRowMapper, sellerId);
     }
 
     @Override
     public List<Product> search(String keyword) {
-        String sql = BASE_SELECT + "WHERE LOWER(p.product_name) LIKE LOWER(?) OR LOWER(p.description) LIKE LOWER(?) ORDER BY p.product_id DESC";
+        String sql = BASE_SELECT +
+                "WHERE p.is_active = 1 AND (" +
+                "LOWER(p.product_name) LIKE LOWER(?) " +
+                "OR LOWER(p.description) LIKE LOWER(?)" +
+                ") ORDER BY p.product_id DESC";
+
         String pattern = "%" + keyword.trim() + "%";
-        return jdbcTemplate.query(sql, productRowMapper, pattern, pattern);
+
+        return jdbcTemplate.query(
+                sql, productRowMapper, pattern, pattern);
     }
 
     @Override
     public int update(Product product) {
-        String sql = "UPDATE products SET product_name = ?, description = ?, price = ?, category_id = ? WHERE product_id = ?";
-        return jdbcTemplate.update(sql,
+        String sql = "UPDATE products SET " +
+                "product_name = ?, description = ?, price = ?, category_id = ? " +
+                "WHERE product_id = ? AND is_active = 1";
+
+        return jdbcTemplate.update(
+                sql,
                 product.getProductName(),
                 product.getDescription(),
                 product.getPrice(),
                 product.getCategoryId(),
-                product.getProductId());
+                product.getProductId()
+        );
     }
 
     @Override
     public int deleteById(Long productId) {
-        String sql = "DELETE FROM products WHERE product_id = ?";
+        String sql = "UPDATE products SET is_active = 0 " +
+                "WHERE product_id = ? AND is_active = 1";
+
         return jdbcTemplate.update(sql, productId);
     }
 }
