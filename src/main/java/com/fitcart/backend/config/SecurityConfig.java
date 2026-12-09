@@ -7,10 +7,14 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+
+import java.io.IOException;
 
 @Configuration
 @EnableWebSecurity
@@ -35,17 +39,16 @@ public class SecurityConfig {
                     "/style.css",
                     "/app.js",
                     "/favicon.ico",
-                    "/csrf"
+                    "/csrf",
+                    "/fitcart-logo.svg"
                 ).permitAll()
 
-                // Allow GET access to login and registration endpoints
                 .requestMatchers(
                     HttpMethod.GET,
                     "/auth/login",
                     "/auth/register"
                 ).permitAll()
 
-                // Allow POST access to login and registration endpoints
                 .requestMatchers(
                     HttpMethod.POST,
                     "/auth/login",
@@ -140,7 +143,7 @@ public class SecurityConfig {
                 .loginProcessingUrl("/login")
                 .usernameParameter("email")
                 .passwordParameter("password")
-                .defaultSuccessUrl("/", true)
+                .successHandler(authenticationSuccessHandler())
                 .failureUrl("/login.html?error")
                 .permitAll()
             )
@@ -150,6 +153,24 @@ public class SecurityConfig {
             );
 
         return http.build();
+    }
+
+    @Bean
+    public AuthenticationSuccessHandler authenticationSuccessHandler() {
+        return (request, response, authentication) -> {
+
+            boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_ADMIN")
+                );
+
+            if (isAdmin) {
+                response.sendRedirect("/admin.html");
+            } else {
+                response.sendRedirect("/index.html");
+            }
+        };
     }
 
     @Bean

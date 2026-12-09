@@ -1,0 +1,616 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitCart | Admin Dashboard</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #101410;
+    color: #fff;
+}
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 245px;
+    background: #171e18;
+    padding: 28px 18px;
+    border-right: 1px solid #293329;
+    position: fixed;
+    height: 100vh;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    color: #a4ff4f;
+    margin-bottom: 45px;
+}
+
+.logo span { color: white; }
+
+.menu-title {
+    color: #7e8b7d;
+    font-size: 11px;
+    margin: 25px 12px 12px;
+    letter-spacing: 1px;
+}
+
+.nav-link {
+    display: block;
+    padding: 14px;
+    margin: 6px 0;
+    color: #bdc8bb;
+    text-decoration: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.nav-link:hover, .nav-link.active {
+    background: #263522;
+    color: #a4ff4f;
+}
+
+.main {
+    margin-left: 245px;
+    width: calc(100% - 245px);
+    padding: 30px 38px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+    gap: 15px;
+}
+
+.topbar h1 { font-size: 27px; }
+
+.admin {
+    color: #a4ff4f;
+    background: #263522;
+    padding: 11px 18px;
+    border-radius: 25px;
+}
+
+.welcome { margin-bottom: 25px; }
+
+.welcome p {
+    color: #8d998b;
+    margin-top: 8px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 35px;
+}
+
+.stat-card {
+    background: #1a211b;
+    border: 1px solid #2b372a;
+    border-radius: 12px;
+    padding: 23px;
+}
+
+.stat-card p {
+    color: #9ba699;
+    font-size: 14px;
+}
+
+.stat-card h2 {
+    font-size: 29px;
+    margin-top: 15px;
+    color: #a4ff4f;
+}
+
+.section {
+    background: #1a211b;
+    border: 1px solid #2b372a;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 25px;
+    overflow-x: auto;
+}
+
+.section h2 {
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    min-width: 600px;
+}
+
+th, td {
+    padding: 15px 12px;
+    border-bottom: 1px solid #303a30;
+    font-size: 14px;
+}
+
+th { color: #a4ff4f; }
+td { color: #d2d9d0; }
+
+.status {
+    background: #263d26;
+    color: #a4ff4f;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    display: inline-block;
+}
+
+.status.cancelled {
+    background: #482525;
+    color: #ff9999;
+}
+
+.status.pending {
+    background: #403923;
+    color: #ffda82;
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    background: #263522;
+    border: 1px solid #526c43;
+    color: #a4ff4f;
+    padding: 13px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.action-btn:hover { background: #354b2d; }
+
+.message {
+    color: #9ba699;
+    padding: 15px 0;
+}
+
+.error { color: #ff9999; }
+
+.small-text {
+    color: #8d998b;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+@media(max-width: 1000px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media(max-width: 600px) {
+    .sidebar {
+        width: 75px;
+        padding: 20px 8px;
+    }
+
+    .logo { font-size: 13px; }
+
+    .nav-link {
+        font-size: 11px;
+        padding: 12px 5px;
+        text-align: center;
+    }
+
+    .menu-title { display: none; }
+
+    .main {
+        margin-left: 75px;
+        width: calc(100% - 75px);
+        padding: 25px 12px;
+    }
+
+    .stats { grid-template-columns: 1fr; }
+    .topbar h1 { font-size: 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+<aside class="sidebar">
+    <div class="logo">FIT<span>CART</span></div>
+
+    <div class="menu-title">MAIN MENU</div>
+    <a class="nav-link active" href="#dashboard">▦ Dashboard</a>
+    <a class="nav-link" href="#users">♙ Manage Users</a>
+    <a class="nav-link" href="#products">▣ Products</a>
+    <a class="nav-link" href="#orders">▤ Orders</a>
+    <a class="nav-link" href="#inventory">▥ Inventory</a>
+
+    <div class="menu-title">ACCOUNT</div>
+    <a class="nav-link" href="#" id="logoutLink">↪ Logout</a>
+</aside>
+
+<main class="main">
+
+    <div class="topbar">
+        <h1>Admin Dashboard</h1>
+        <div class="admin">Administrator</div>
+    </div>
+
+    <div class="welcome" id="dashboard">
+        <h2>Welcome, Admin 👋</h2>
+        <p>Here's an overview of your FitCart platform.</p>
+        <p class="small-text" id="lastUpdated">Loading dashboard...</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <p>Total Users</p>
+            <h2 id="totalUsers">--</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Products</p>
+            <h2 id="totalProducts">--</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Orders</p>
+            <h2 id="totalOrders">--</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Paid Revenue</p>
+            <h2 id="totalRevenue">--</h2>
+            <p class="small-text">Excludes refunded payments</p>
+        </div>
+    </div>
+
+    <div class="section" id="users">
+        <h2>Manage Users</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>User ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Phone</th>
+                </tr>
+            </thead>
+            <tbody id="usersTable">
+                <tr><td colspan="5">Loading users...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section" id="products">
+        <h2>Product Management</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Product ID</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Seller</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                </tr>
+            </thead>
+            <tbody id="productsTable">
+                <tr><td colspan="6">Loading products...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section" id="orders">
+        <h2>Recent Orders</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Order Status</th>
+                    <th>Payment</th>
+                </tr>
+            </thead>
+            <tbody id="ordersTable">
+                <tr><td colspan="6">Loading orders...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section" id="inventory">
+        <h2>Inventory Overview</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Available Stock</th>
+                    <th>Inventory Status</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryTable">
+                <tr><td colspan="3">Loading inventory...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>Quick Management</h2>
+        <div class="actions">
+            <button class="action-btn" onclick="location.href='#users'">View Users</button>
+            <button class="action-btn" onclick="location.href='#products'">View Products</button>
+            <button class="action-btn" onclick="location.href='#orders'">View Orders</button>
+            <button class="action-btn" onclick="loadDashboard()">Refresh Data</button>
+        </div>
+    </div>
+
+</main>
+</div>
+
+<script>
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function money(value) {
+    return "₹" + Number(value || 0).toLocaleString("en-IN");
+}
+
+function statusClass(status) {
+    const value = String(status || "").toUpperCase();
+
+    if (value.includes("CANCEL") || value.includes("REFUND")) {
+        return "status cancelled";
+    }
+
+    if (value.includes("PENDING") || value.includes("PLACED")) {
+        return "status pending";
+    }
+
+    return "status";
+}
+
+function showError(tableId, columns, message) {
+    document.getElementById(tableId).innerHTML =
+        `<tr><td colspan="${columns}" class="error">${escapeHTML(message)}</td></tr>`;
+}
+
+async function getData(url) {
+    const response = await fetch(url, {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+    });
+
+    if (!response.ok) {
+        throw new Error(`${url} returned HTTP ${response.status}`);
+    }
+
+    return response.json();
+}
+
+function renderUsers(users) {
+    document.getElementById("totalUsers").textContent = users.length;
+
+    document.getElementById("usersTable").innerHTML =
+        users.map(user => `
+            <tr>
+                <td>#${escapeHTML(user.userId)}</td>
+                <td>${escapeHTML(user.name)}</td>
+                <td>${escapeHTML(user.email)}</td>
+                <td><span class="status">${escapeHTML(user.role)}</span></td>
+                <td>${escapeHTML(user.phone || "N/A")}</td>
+            </tr>
+        `).join("") || `<tr><td colspan="5">No users found.</td></tr>`;
+}
+
+function renderProducts(products) {
+    document.getElementById("totalProducts").textContent = products.length;
+
+    document.getElementById("productsTable").innerHTML =
+        products.map(product => `
+            <tr>
+                <td>#${escapeHTML(product.productId)}</td>
+                <td>${escapeHTML(product.productName)}</td>
+                <td>${escapeHTML(product.categoryName || "N/A")}</td>
+                <td>${escapeHTML(product.sellerName || "N/A")}</td>
+                <td>${money(product.price)}</td>
+                <td>${escapeHTML(product.stockQuantity)}</td>
+            </tr>
+        `).join("") || `<tr><td colspan="6">No products found.</td></tr>`;
+
+    document.getElementById("inventoryTable").innerHTML =
+        products.map(product => {
+            const stock = Number(product.stockQuantity || 0);
+            const label = stock === 0 ? "Out of Stock" :
+                          stock <= 10 ? "Low Stock" : "In Stock";
+
+            const css = stock === 0 || stock <= 10
+                ? "status cancelled" : "status";
+
+            return `
+                <tr>
+                    <td>${escapeHTML(product.productName)}</td>
+                    <td>${stock}</td>
+                    <td><span class="${css}">${label}</span></td>
+                </tr>
+            `;
+        }).join("") || `<tr><td colspan="3">No inventory found.</td></tr>`;
+}
+
+function renderOrders(orders) {
+    document.getElementById("totalOrders").textContent = orders.length;
+
+    const paidStatuses = ["PAID", "DEMO_PAID"];
+
+    const revenue = orders.reduce((total, order) => {
+        const paymentStatus = order.payment?.paymentStatus;
+
+        if (paidStatuses.includes(paymentStatus)) {
+            return total + Number(order.payment?.amount || 0);
+        }
+
+        return total;
+    }, 0);
+
+    document.getElementById("totalRevenue").textContent = money(revenue);
+
+    document.getElementById("ordersTable").innerHTML =
+        orders.map(order => {
+            const paymentStatus = order.payment?.paymentStatus || "N/A";
+
+            return `
+                <tr>
+                    <td>#${escapeHTML(order.orderId)}</td>
+                    <td>
+                        ${escapeHTML(order.customerName || "Customer")}
+                        <br>
+                        <span class="small-text">${escapeHTML(order.customerEmail || "")}</span>
+                    </td>
+                    <td>${escapeHTML(order.orderDate)}</td>
+                    <td>${money(order.totalAmount)}</td>
+                    <td>
+                        <span class="${statusClass(order.status)}">
+                            ${escapeHTML(order.status)}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="${statusClass(paymentStatus)}">
+                            ${escapeHTML(paymentStatus)}
+                        </span>
+                    </td>
+                </tr>
+            `;
+        }).join("") || `<tr><td colspan="6">No orders found.</td></tr>`;
+}
+
+async function loadDashboard() {
+    document.getElementById("lastUpdated").textContent = "Refreshing data...";
+
+    try {
+        const [users, products, orders] = await Promise.all([
+            getData("/users"),
+            getData("/products"),
+            getData("/orders")
+        ]);
+
+        renderUsers(users);
+        renderProducts(products);
+        renderOrders(orders);
+
+        document.getElementById("lastUpdated").textContent =
+            "Last updated: " + new Date().toLocaleString("en-IN");
+
+    } catch (error) {
+        console.error("Dashboard loading error:", error);
+
+        document.getElementById("lastUpdated").textContent =
+            "Could not load all dashboard data. Check your admin login.";
+
+        if (document.getElementById("usersTable").textContent.includes("Loading")) {
+            showError("usersTable", 5, "Unable to load users. " + error.message);
+        }
+
+        if (document.getElementById("productsTable").textContent.includes("Loading")) {
+            showError("productsTable", 6, "Unable to load products. " + error.message);
+        }
+
+        if (document.getElementById("ordersTable").textContent.includes("Loading")) {
+            showError("ordersTable", 6, "Unable to load orders. " + error.message);
+        }
+    }
+}
+
+// Logout using a fresh Spring Security CSRF token.
+document.getElementById("logoutLink").addEventListener("click", async function(event) {
+    event.preventDefault();
+
+    this.style.pointerEvents = "none";
+
+    try {
+        // Step 1: Request a fresh CSRF token.
+        const csrfResponse = await fetch("/csrf", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        if (!csrfResponse.ok) {
+            throw new Error("Could not fetch CSRF token.");
+        }
+
+        const csrfData = await csrfResponse.json();
+
+        if (!csrfData.token) {
+            throw new Error("CSRF token is missing.");
+        }
+
+        // Step 2: Submit logout with the token.
+        const response = await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                [csrfData.headerName || "X-XSRF-TOKEN"]: csrfData.token
+            },
+            redirect: "follow"
+        });
+
+        if (response.ok || response.redirected) {
+            window.location.replace("/login.html?logout");
+        } else {
+            throw new Error("Logout request failed. HTTP " + response.status);
+        }
+
+    } catch (error) {
+        console.error("Logout error:", error);
+        alert("Could not log out. Please refresh the page and try again.");
+        this.style.pointerEvents = "auto";
+    }
+});
+
+document.querySelectorAll(".nav-link[href^='#']").forEach(link => {
+    link.addEventListener("click", function() {
+        document.querySelectorAll(".nav-link").forEach(item =>
+            item.classList.remove("active")
+        );
+
+        this.classList.add("active");
+    });
+});
+
+loadDashboard();
+</script>
+
+</body>
+</html>
